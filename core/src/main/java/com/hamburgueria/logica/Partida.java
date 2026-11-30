@@ -57,8 +57,17 @@ public class Partida {
     private static final Comparador<Pedido> POR_URGENCIA =
             (a, b) -> Float.compare(a.getCliente().getPacienciaAtual(), b.getCliente().getPacienciaAtual());
 
-    private static final String[] NOMES = {
-            "Ana", "Bia", "Caio", "Davi", "Eva", "Fabi", "Gabi", "Hugo", "Iara", "João"
+    private static final String[] NOMES_MASCULINOS = {
+            "João", "Hugo", "Caio", "Davi",
+            "Pedro", "Lucas", "Arthur", "Miguel",
+            "Gabriel", "Rafael", "Bruno", "Felipe"
+    };
+
+    private static final String[] NOMES_FEMININOS = {
+            "Ana", "Bia", "Eva", "Fabi",
+            "Gabi", "Iara", "Julia", "Maria",
+            "Laura", "Sofia", "Alice", "Clara",
+            "Helena", "Luiza", "Hadassa"
     };
 
     private final Receita[] cardapio;
@@ -183,10 +192,30 @@ public class Partida {
     }
 
     private Cliente criarCliente() {
-        String nome = NOMES[sorteio.nextInt(NOMES.length)];
-        float base = Math.max(PACIENCIA_MINIMA, PACIENCIA_BASE - (nivel - 1) * REDUCA_PACIENCIA_POR_DIA);
-        float paciencia = base + sorteio.nextFloat() * PACIENCIA_EXTRA_MAXIMA;
-        return new Cliente(nome, paciencia);
+
+        // Sorteia um dos três modelos de personagem.
+        int personagem = sorteio.nextInt(3);
+
+        // Personagem 0: masculino.
+        // Personagens 1 e 2: femininos.
+        String[] nomesDisponiveis = personagem == 0
+                ? NOMES_MASCULINOS
+                : NOMES_FEMININOS;
+
+        String nome = nomesDisponiveis[
+                sorteio.nextInt(nomesDisponiveis.length)
+                ];
+
+        float base = Math.max(
+                PACIENCIA_MINIMA,
+                PACIENCIA_BASE
+                        - (nivel - 1) * REDUCA_PACIENCIA_POR_DIA
+        );
+
+        float paciencia = base
+                + sorteio.nextFloat() * PACIENCIA_EXTRA_MAXIMA;
+
+        return new Cliente(nome, paciencia, personagem);
     }
 
     private float intervaloDeChegada() {

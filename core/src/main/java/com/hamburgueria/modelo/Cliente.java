@@ -10,6 +10,7 @@ public class Cliente {
     private static final float LIMITE_IMPACIENTE = 0.5f;
 
     private final String nome;
+    private final int personagem;
     private final float pacienciaMaxima;
     private float pacienciaAtual;
     private Pedido pedido;
@@ -18,10 +19,17 @@ public class Cliente {
     private float telaY = Float.NaN;
 
     public Cliente(String nome, float pacienciaMaxima) {
+        this(nome, pacienciaMaxima, 0);
+    }
+
+    public Cliente(String nome, float pacienciaMaxima, int personagem) {
         if (pacienciaMaxima <= 0f) {
-            throw new IllegalArgumentException("A paciência máxima precisa ser maior que zero");
+            throw new IllegalArgumentException(
+                    "A paciência máxima precisa ser maior que zero");
         }
+
         this.nome = nome;
+        this.personagem = personagem;
         this.pacienciaMaxima = pacienciaMaxima;
         this.pacienciaAtual = pacienciaMaxima;
     }
@@ -50,6 +58,10 @@ public class Cliente {
 
     public String getNome() {
         return nome;
+    }
+
+    public int getPersonagem() {
+        return personagem;
     }
 
     public float getPacienciaMaxima() {
