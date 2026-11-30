@@ -41,7 +41,7 @@ public class JogoScreen extends ScreenAdapter {
     private static final float PAPEL_ALTURA = 165f;
     private static final float PAPEL_X_DIREITA = 838f;
     private static final float PAPEL_ESPACO = 124f;
-    private static final float PAPEL_Y = 455f;
+    private static final float PAPEL_Y = 400f;
     // Estação de montagem inspirada em jogos de montagem de hambúrguer: ingredientes clicáveis
     // à esquerda, área de empilhamento ao centro e ações na parte inferior.
     private static final float SELETOR_X = 38f;
@@ -49,20 +49,35 @@ public class JogoScreen extends ScreenAdapter {
     private static final float BOTAO_INGREDIENTE = 70f;
     private static final float SELETOR_GAP_X = 12f;
     private static final float SELETOR_GAP_Y = 12f;
-    private static final float PILHA_X = 340f;
-    private static final float PILHA_Y = 118f;
+    private static final float PILHA_X = 342.5f;
+    private static final float PILHA_Y = 145f;
     private static final float CAMADA_LARGURA = 130f;
-    private static final float CAMADA_ALTURA = 38f;
+    private static final float CAMADA_ALTURA = 26f;
+    private static final float CAMADA_ESPACO = 22f;
     private static final float AREA_MONTAGEM_X = 305f;
     private static final float AREA_MONTAGEM_Y = 100f;
     private static final float AREA_MONTAGEM_LARGURA = 205f;
     private static final float AREA_MONTAGEM_ALTURA = 310f;
-    private static final float BOTAO_DESFAZER_X = 305f;
+    // Botao Desfazer - Cozinha
+    private static final float BOTAO_DESFAZER_X = 300f;
     private static final float BOTAO_DESFAZER_Y = 42f;
-    private static final float BOTAO_ENTREGAR_X = 410f;
-    private static final float BOTAO_ACAO_Y = 42f;
-    private static final float BOTAO_ACAO_LARGURA = 95f;
-    private static final float BOTAO_ACAO_ALTURA = 42f;
+    private static final float BOTAO_DESFAZER_LARGURA = 105f;
+    private static final float BOTAO_DESFAZER_ALTURA = 52f;
+
+    // Botao Check - Cozinha
+    private static final float BOTAO_CONFIRMAR_X = 410f;
+    private static final float BOTAO_CONFIRMAR_Y = 42f;
+    private static final float BOTAO_CONFIRMAR_LARGURA = 105f;
+    private static final float BOTAO_CONFIRMAR_ALTURA = 52f;
+
+    // Botao Entregar Pedido - Recepcao
+    private static final float BOTAO_ENTREGAR_LARGURA = 205f;
+    private static final float BOTAO_ENTREGAR_ALTURA = 64f;
+
+    private static final float BOTAO_ENTREGAR_X =
+            (LARGURA_MUNDO - BOTAO_ENTREGAR_LARGURA) / 2f;
+
+    private static final float BOTAO_ENTREGAR_Y = 95f;
 
     // Mesma ordem do enum Ingrediente: PAO, CARNE, QUEIJO, ALFACE, TOMATE, CEBOLA, PICLES, BACON, OVO.
     private static final Color[] CORES = {
@@ -100,6 +115,12 @@ public class JogoScreen extends ScreenAdapter {
     private Texture fundoRestaurante;
     private Texture fundoCozinha;
     private Texture hudPainel, hudTrofeu, hudCoracao, hudMoedas, hudCalendario;
+    private Texture botaoDesfazer;
+    private Texture botaoConfirmar;
+    private Texture botaoEntregar;
+    private Texture barraEvento;
+    private Texture woodBar;
+    private Texture avatar;
     private boolean telaCozinha = false; // Começa na recepção; só entra na montagem após atender.
     private Texture spritePapelPedido;
     private Texture[] spritesIngredientes;
@@ -213,34 +234,63 @@ public class JogoScreen extends ScreenAdapter {
     }
 
     /** Desenha o aviso em destaque, inclusive quando o jogador estiver na cozinha. */
+    /** Desenha o aviso em destaque, inclusive quando o jogador estiver na cozinha. */
     private void desenharNotificacaoCliente() {
         if (tempoNotificacaoCliente <= 0f || textoNotificacaoCliente.isEmpty()) return;
 
-        float alpha = tempoNotificacaoCliente < 0.65f ? tempoNotificacaoCliente / 0.65f : 1f;
-        float x = 260f;
-        float y = 535f;
-        float largura = 440f;
-        float altura = 58f;
+        float alpha = tempoNotificacaoCliente < 0.65f
+                ? tempoNotificacaoCliente / 0.65f : 1f;
 
-        formas.setProjectionMatrix(camera.combined);
-        formas.begin(ShapeRenderer.ShapeType.Filled);
-        formas.setColor(0.12f, 0.08f, 0.05f, 0.92f * alpha);
-        formas.rect(x - 5f, y - 5f, largura + 10f, altura + 10f);
-        formas.setColor(0.95f, 0.66f, 0.20f, alpha);
-        formas.rect(x - 2f, y - 2f, largura + 4f, altura + 4f);
-        formas.setColor(0.34f, 0.20f, 0.10f, 0.96f * alpha);
-        formas.rect(x, y, largura, altura);
-        formas.end();
+        // Dimensões da notificação
+        float largura = 300f;
+        float altura = 86f;
+        float x = (LARGURA_MUNDO - largura) / 2f;
+        float y = 460f;
 
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
+        batch.setColor(1f, 1f, 1f, alpha);
+
+        // Moldura da notificação
+        batch.draw(woodBar, x, y, largura, altura);
+
+        // Avatar do cliente
+        batch.draw(avatar,
+                x + 18f,
+                y + 21f,
+                44f,
+                44f);
+
+// Título da notificação
+        fonte.getData().setScale(0.95f);
         fonte.setColor(1f, 0.88f, 0.45f, alpha);
-        fonte.draw(batch, "!  " + textoNotificacaoCliente, x + 18f, y + 36f);
-        fonte.setColor(Color.WHITE);
+
+        String titulo = textoNotificacaoCliente.split("Fila:")[0].trim();
+
+        fonte.draw(batch, "! " + titulo,
+                x + 72f, y + 66f);
+
+// Quantidade de clientes na fila
+        fonte.getData().setScale(0.85f);
+        fonte.setColor(1f, 1f, 1f, alpha);
+
+        fonte.draw(batch,
+                "Fila: " + partida.getFila().tamanho(),
+                x + 72f, y + 48f);
+
+// Instrução conforme a tela atual
         String instrucao = telaCozinha
-                ? "Pressione R para ir atender na recepcao"
-                : "Pressione ENTER para atender o cliente";
-        fonte.draw(batch, instrucao, x + 18f, y + 17f);
+                ? "Pressione R para ir à recepção"
+                : "Pressione ENTER para atender";
+
+        fonte.getData().setScale(0.8f);
+
+        fonte.draw(batch, instrucao,
+                x + 72f, y + 30f);
+
+        fonte.getData().setScale(1f);
+        fonte.setColor(Color.WHITE);
+        batch.setColor(Color.WHITE);
         batch.end();
     }
 
@@ -304,13 +354,22 @@ public class JogoScreen extends ScreenAdapter {
             return;
         }
         if (!telaCozinha && Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
-            Pedido pedidoAceito = partida.atenderCliente();
-            if (pedidoAceito != null) {
+
+            // Retoma o pedido atual, caso ainda esteja pendente.
+            Pedido pedido = partida.getPedidoEmPreparo();
+
+            // Se não houver pedido em preparo, atende o primeiro da fila.
+            if (pedido == null) {
+                pedido = partida.atenderCliente();
+            }
+
+            if (pedido != null) {
                 telaCozinha = true;
                 ingredienteSelecionado = null;
                 ingredientePressionado = null;
                 animandoIngrediente = false;
             }
+
             return;
         }
         if (!telaCozinha) {
@@ -318,9 +377,13 @@ public class JogoScreen extends ScreenAdapter {
             if (Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
                 if (partida.getCozinha().getMontagem().tamanho() > 0) partida.entregar();
             }
-            if (mouseLeftSolto && dentroBotao(mouse.x, mouse.y, BOTAO_ENTREGAR_X, BOTAO_ACAO_Y,
-                    BOTAO_ACAO_LARGURA, BOTAO_ACAO_ALTURA)) {
-                if (partida.getCozinha().getMontagem().tamanho() > 0) partida.entregar();
+            if (mouseLeftSolto && dentroBotao(mouse.x, mouse.y,
+                    BOTAO_ENTREGAR_X, BOTAO_ENTREGAR_Y,
+                    BOTAO_ENTREGAR_LARGURA, BOTAO_ENTREGAR_ALTURA)) {
+
+                if (partida.getCozinha().getMontagem().tamanho() > 0) {
+                    partida.entregar();
+                }
             }
             return; // Recepção não permite montar ingredientes.
         }
@@ -358,12 +421,17 @@ public class JogoScreen extends ScreenAdapter {
             } else if (dentroAreaMontagem(mouse.x, mouse.y) && ingredienteSelecionado != null) {
                 adicionarIngredienteComAnimacao(ingredienteSelecionado, centroBotaoX(ingredienteSelecionado.ordinal()),
                         centroBotaoY(ingredienteSelecionado.ordinal()));
-            } else if (dentroBotao(mouse.x, mouse.y, BOTAO_DESFAZER_X, BOTAO_DESFAZER_Y,
-                    BOTAO_ACAO_LARGURA, BOTAO_ACAO_ALTURA)) {
+            } else if (dentroBotao(mouse.x, mouse.y,
+                    BOTAO_DESFAZER_X, BOTAO_DESFAZER_Y,
+                    BOTAO_DESFAZER_LARGURA, BOTAO_DESFAZER_ALTURA)) {
+
                 partida.desfazerIngrediente();
-            } else if (dentroBotao(mouse.x, mouse.y, BOTAO_ENTREGAR_X, BOTAO_ACAO_Y,
-                    BOTAO_ACAO_LARGURA, BOTAO_ACAO_ALTURA)) {
-                // O botão na cozinha é para voltar à recepção, não entrega diretamente.
+
+            } else if (dentroBotao(mouse.x, mouse.y,
+                    BOTAO_CONFIRMAR_X, BOTAO_CONFIRMAR_Y,
+                    BOTAO_CONFIRMAR_LARGURA, BOTAO_CONFIRMAR_ALTURA)) {
+
+                // Volta para a recepcao
                 telaCozinha = false;
                 animandoIngrediente = false;
             }
@@ -418,39 +486,65 @@ public class JogoScreen extends ScreenAdapter {
     private void desenharFormas() {
         formas.setProjectionMatrix(camera.combined);
         formas.begin(ShapeRenderer.ShapeType.Filled);
+
         if (telaCozinha) {
-            // Os painéis da montagem só existem na segunda tela (cozinha).
-            desenharPainel(25f, 95f, 265f, 275f, new Color(0.28f, 0.18f, 0.12f, 1f),
+
+            // Painel de ingredientes
+            desenharPainel(25f, 95f, 265f, 275f,
+                    new Color(0.28f, 0.18f, 0.12f, 1f),
                     new Color(0.72f, 0.48f, 0.25f, 1f));
-            desenharPainel(AREA_MONTAGEM_X, AREA_MONTAGEM_Y, AREA_MONTAGEM_LARGURA, AREA_MONTAGEM_ALTURA,
-                    new Color(0.24f, 0.18f, 0.14f, 1f), new Color(0.78f, 0.62f, 0.39f, 1f));
+
+            // Painel de montagem do hamburguer
+            desenharPainel(
+                    AREA_MONTAGEM_X,
+                    AREA_MONTAGEM_Y,
+                    AREA_MONTAGEM_LARGURA,
+                    AREA_MONTAGEM_ALTURA,
+                    new Color(0.24f, 0.18f, 0.14f, 1f),
+                    new Color(0.78f, 0.62f, 0.39f, 1f));
+
+            // Botoes dos ingredientes
             Ingrediente[] botoes = Ingrediente.values();
+
             for (int i = 0; i < botoes.length; i++) {
-                float bx = SELETOR_X + (i % 3) * (BOTAO_INGREDIENTE + SELETOR_GAP_X);
-                float by = SELETOR_Y + (2 - i / 3) * (BOTAO_INGREDIENTE + SELETOR_GAP_Y);
-                Color base = partida.isDesbloqueado(botoes[i]) ? new Color(0.83f, 0.71f, 0.48f, 1f)
+
+                float bx = SELETOR_X
+                        + (i % 3) * (BOTAO_INGREDIENTE + SELETOR_GAP_X);
+
+                float by = SELETOR_Y
+                        + (2 - i / 3) * (BOTAO_INGREDIENTE + SELETOR_GAP_Y);
+
+                Color base = partida.isDesbloqueado(botoes[i])
+                        ? new Color(0.83f, 0.71f, 0.48f, 1f)
                         : new Color(0.34f, 0.32f, 0.29f, 1f);
-                desenharPainel(bx, by, BOTAO_INGREDIENTE, BOTAO_INGREDIENTE, base,
-                        botoes[i] == ingredienteSelecionado ? new Color(0.95f, 0.78f, 0.26f, 1f)
+
+                desenharPainel(
+                        bx, by,
+                        BOTAO_INGREDIENTE,
+                        BOTAO_INGREDIENTE,
+                        base,
+                        botoes[i] == ingredienteSelecionado
+                                ? new Color(0.95f, 0.78f, 0.26f, 1f)
                                 : new Color(0.48f, 0.32f, 0.18f, 1f));
             }
-            desenharPainel(BOTAO_DESFAZER_X, BOTAO_DESFAZER_Y, BOTAO_ACAO_LARGURA, BOTAO_ACAO_ALTURA,
-                    new Color(0.48f, 0.31f, 0.19f, 1f), new Color(0.86f, 0.63f, 0.35f, 1f));
-            desenharPainel(BOTAO_ENTREGAR_X, BOTAO_ACAO_Y, BOTAO_ACAO_LARGURA, BOTAO_ACAO_ALTURA,
-                    new Color(0.30f, 0.49f, 0.26f, 1f), new Color(0.67f, 0.84f, 0.45f, 1f));
+
         } else {
-            // Botão de entrega aparece na recepção, depois que o hambúrguer foi montado.
-            if (partida.getCozinha().getMontagem().tamanho() > 0) {
-                desenharPainel(BOTAO_ENTREGAR_X, BOTAO_ACAO_Y, BOTAO_ACAO_LARGURA, BOTAO_ACAO_ALTURA,
-                        new Color(0.30f, 0.49f, 0.26f, 1f), new Color(0.67f, 0.84f, 0.45f, 1f));
-            }
-            // Na recepção, barras de paciência dos clientes na fila.
+
+            // Barras de paciência dos clientes aguardando atendimento.
             for (No<Cliente> no = partida.getFila().getNoInicio(); no != null; no = no.getProximo()) {
                 Cliente cliente = no.getDado();
                 desenharBarra(cliente.getTelaX(), cliente.getTelaY() + CLIENTE_ALTURA + 10f,
                         CLIENTE_LARGURA, 8f, cliente.getPercentualPaciencia());
             }
+
+                   // Barras de paciência dos clientes aguardando seus pedidos.
+            for (No<Pedido> no = partida.getPedidosAtivos().getInicio(); no != null; no = no.getProximo()) {
+                Cliente cliente = no.getDado().getCliente();
+                desenharBarra(cliente.getTelaX(), cliente.getTelaY() + CLIENTE_ALTURA + 10f,
+                        CLIENTE_LARGURA, 8f, cliente.getPercentualPaciencia());
+            }
         }
+
         formas.end();
     }
 
@@ -474,6 +568,47 @@ public class JogoScreen extends ScreenAdapter {
         for (Texture textura : hud) {
             textura.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         }
+        botaoDesfazer = new Texture(
+                Gdx.files.internal("sprites/ui/botao_desfazer.png"));
+
+        botaoConfirmar = new Texture(
+                Gdx.files.internal("sprites/ui/botao_confirmar.png"));
+
+        botaoDesfazer.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
+
+        botaoConfirmar.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
+
+        botaoEntregar = new Texture(
+                Gdx.files.internal("sprites/ui/botao_entregarpedido.png"));
+
+        botaoEntregar.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
+
+        woodBar = new Texture(
+                Gdx.files.internal("sprites/hud/notification_frame.png"));
+
+        avatar = new Texture(
+                Gdx.files.internal("sprites/ui/avatar.png"));
+
+        woodBar.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
+
+        avatar.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
+
+        barraEvento = new Texture(
+                Gdx.files.internal("sprites/hud/barra_evento.png"));
+
+        barraEvento.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest);
     }
 
     private void carregarSpritesCenario() {
@@ -545,11 +680,24 @@ public class JogoScreen extends ScreenAdapter {
     }
 
     private void desenharCliente(Cliente cliente) {
-        int personagem = Math.floorMod(cliente.getNome().hashCode(), spritesClientes.length);
+
+        int personagem = cliente.getPersonagem();
+
         float paciencia = cliente.getPercentualPaciencia();
-        int estado = paciencia > 0.5f ? 0 : (paciencia > 0.25f ? 1 : 2);
+
+        int estado = paciencia > 0.5f
+                ? 0
+                : (paciencia > 0.25f ? 1 : 2);
+
         Texture sprite = spritesClientes[personagem][estado];
-        batch.draw(sprite, cliente.getTelaX(), cliente.getTelaY(), CLIENTE_LARGURA, CLIENTE_ALTURA);
+
+        batch.draw(
+                sprite,
+                cliente.getTelaX(),
+                cliente.getTelaY(),
+                CLIENTE_LARGURA,
+                CLIENTE_ALTURA
+        );
     }
 
     /** Renderiza a estação: ingredientes clicáveis e o hambúrguer empilhado visualmente. */
@@ -579,7 +727,7 @@ public class JogoScreen extends ScreenAdapter {
         for (No<Ingrediente> no = montagem.getNoTopo(); no != null; no = no.getProximo()) {
             Texture sprite = spritesIngredientes[no.getDado().ordinal()];
             float destinoX = PILHA_X;
-            float destinoY = PILHA_Y + camada * 34f;
+            float destinoY = PILHA_Y + camada * CAMADA_ESPACO;
             if (animandoIngrediente && camada == montagem.tamanho() - 1) {
                 float t = Math.min(1f, tempoAnimacaoIngrediente / 0.18f);
                 float suave = t * t * (3f - 2f * t);
@@ -614,10 +762,11 @@ public class JogoScreen extends ScreenAdapter {
         batch.draw(hudPainel, 744f, 581f, 198f, 46f);
 
         batch.draw(hudTrofeu, 29f, 587f, 27f, 32f);
-        batch.draw(hudCoracao, 252f, 590f, 25f, 25f);
-        batch.draw(hudCoracao, 279f, 590f, 25f, 25f);
-        batch.draw(hudCoracao, 306f, 590f, 25f, 25f);
-        batch.draw(hudCoracao, 333f, 590f, 25f, 25f);
+        // Desenha os corações de acordo com as vidas restantes.
+        for (int i = 0; i < partida.getVidas(); i++) {
+            batch.draw(hudCoracao, 252f + i * 27f,
+                    590f, 25f, 25f);
+        }
         batch.draw(hudMoedas, 548f, 586f, 31f, 33f);
         batch.draw(hudCalendario, 756f, 586f, 31f, 33f);
 
@@ -643,112 +792,333 @@ public class JogoScreen extends ScreenAdapter {
     private void desenharTextos() {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
+
         desenharHudSuperior();
+
+        // Botoes da cozinha
+        if (telaCozinha) {
+
+            batch.draw(botaoDesfazer,
+                    BOTAO_DESFAZER_X,
+                    BOTAO_DESFAZER_Y,
+                    BOTAO_DESFAZER_LARGURA,
+                    BOTAO_DESFAZER_ALTURA);
+
+            batch.draw(botaoConfirmar,
+                    BOTAO_CONFIRMAR_X,
+                    BOTAO_CONFIRMAR_Y,
+                    BOTAO_CONFIRMAR_LARGURA,
+                    BOTAO_CONFIRMAR_ALTURA);
+
+        } else if (partida.getCozinha().getMontagem().tamanho() > 0) {
+
+            // Botao exclusivo da recepcao
+            batch.draw(botaoEntregar,
+                    BOTAO_ENTREGAR_X,
+                    BOTAO_ENTREGAR_Y,
+                    BOTAO_ENTREGAR_LARGURA,
+                    BOTAO_ENTREGAR_ALTURA);
+        }
+
         fonte.setColor(Color.WHITE);
+
         if (!telaCozinha) {
+
             if (partida.getCozinha().getMontagem().tamanho() > 0) {
                 fonte.setColor(new Color(1f, 0.9f, 0.55f, 1f));
-                fonte.draw(batch, "HAMBURGUER PRONTO! Entregue ao cliente", 330f, 100f);
+                fonte.draw(batch,
+                        "HAMBURGUER PRONTO! Entregue ao cliente",
+                        0f, 95f,
+                        LARGURA_MUNDO,
+                        com.badlogic.gdx.utils.Align.center,
+                        false);
+
                 fonte.setColor(Color.WHITE);
-                fonte.draw(batch, "SPACE", BOTAO_ENTREGAR_X + 23f, BOTAO_ACAO_Y + 27f);
-                fonte.draw(batch, "ENTREGAR", BOTAO_ENTREGAR_X + 15f, BOTAO_ACAO_Y + 12f);
             }
+
             fonte.draw(batch, "Fila de clientes", FILA_X, 440f);
+
             if (partida.getFila().estaVazia()) {
                 fonte.draw(batch, "Aguardando clientes...", FILA_X, 400f);
             } else {
-                fonte.draw(batch, "Pressione ENTER para aceitar o primeiro cliente", 20f, 70f);
+                fonte.draw(batch,
+                        "Pressione ENTER para aceitar o primeiro cliente",
+                        20f, 70f);
             }
+
         } else {
+
+            // Comandas dos pedidos
             int quantidadePedidos = partida.getPedidosAtivos().tamanho();
             int indicePedido = 0;
+
             float passoPapeis = PAPEL_ESPACO;
-            if (quantidadePedidos > 7) passoPapeis = Math.min(PAPEL_ESPACO, 808f / (quantidadePedidos - 1));
-            float larguraPapel = quantidadePedidos > 7 ? Math.min(PAPEL_LARGURA, passoPapeis - 3f) : PAPEL_LARGURA;
+
+            if (quantidadePedidos > 7) {
+                passoPapeis = Math.min(
+                        PAPEL_ESPACO,
+                        808f / (quantidadePedidos - 1));
+            }
+
+            float larguraPapel = quantidadePedidos > 7
+                    ? Math.min(PAPEL_LARGURA, passoPapeis - 3f)
+                    : PAPEL_LARGURA;
+
             float escalaAnterior = fonte.getScaleX();
+
             fonte.getData().setScale(0.62f);
+
             GlyphLayout layout = new GlyphLayout();
-            for (No<Pedido> no = partida.getPedidosAtivos().getInicio(); no != null; no = no.getProximo()) {
+
+            for (No<Pedido> no = partida.getPedidosAtivos().getInicio();
+                 no != null;
+                 no = no.getProximo()) {
+
                 Pedido pedido = no.getDado();
-                float x = PAPEL_X_DIREITA - (quantidadePedidos - 1 - indicePedido) * passoPapeis;
+
+                float x = PAPEL_X_DIREITA
+                        - (quantidadePedidos - 1 - indicePedido)
+                        * passoPapeis;
+
                 float y = PAPEL_Y;
-                float margem = Math.max(8f, larguraPapel * 0.10f);
+
+                float margem = Math.max(14f, larguraPapel * 0.15f);
                 float larguraTexto = larguraPapel - margem * 2f;
+
                 fonte.setColor(0.20f, 0.14f, 0.10f, 1f);
-                fonte.draw(batch, "PEDIDO #" + pedido.getId(), x + margem, y + PAPEL_ALTURA - 22f);
-                fonte.draw(batch, pedido.getCliente().getNome(), x + margem, y + PAPEL_ALTURA - 36f);
-                fonte.draw(batch, pedido.getReceita().getNome(), x + margem, y + PAPEL_ALTURA - 51f);
-                fonte.draw(batch, "ITENS:", x + margem, y + PAPEL_ALTURA - 65f);
+
+                fonte.draw(batch,
+                        "PEDIDO #" + pedido.getId(),
+                        x + margem,
+                        y + PAPEL_ALTURA - 22f);
+
+                fonte.draw(batch,
+                        pedido.getCliente().getNome(),
+                        x + margem,
+                        y + PAPEL_ALTURA - 36f);
+
+                fonte.draw(batch,
+                        pedido.getReceita().getNome(),
+                        x + margem,
+                        y + PAPEL_ALTURA - 51f);
+
+                fonte.draw(batch,
+                        "ITENS:",
+                        x + margem,
+                        y + PAPEL_ALTURA - 65f);
+
                 StringBuilder ingredientesTexto = new StringBuilder();
-                for (int k = 0; k < pedido.getReceita().getQuantidade(); k++) {
+
+                for (int k = 0;
+                     k < pedido.getReceita().getQuantidade();
+                     k++) {
+
                     if (k > 0) ingredientesTexto.append(", ");
-                    ingredientesTexto.append(pedido.getReceita().getIngrediente(k).getNome());
+
+                    ingredientesTexto.append(
+                            pedido.getReceita()
+                                    .getIngrediente(k)
+                                    .getNome());
                 }
+
                 String[] partes = ingredientesTexto.toString().split(", ");
+
                 String linhaTexto = "";
                 int linha = 0;
+
                 for (String parte : partes) {
-                    String candidata = linhaTexto.isEmpty() ? parte : linhaTexto + ", " + parte;
+
+                    String candidata = linhaTexto.isEmpty()
+                            ? parte
+                            : linhaTexto + ", " + parte;
+
                     layout.setText(fonte, candidata);
-                    if (layout.width > larguraTexto && !linhaTexto.isEmpty()) {
-                        fonte.draw(batch, linhaTexto, x + margem, y + PAPEL_ALTURA - 79f - linha * 11f);
+
+                    if (layout.width > larguraTexto
+                            && !linhaTexto.isEmpty()) {
+
+                        fonte.draw(batch,
+                                linhaTexto,
+                                x + margem,
+                                y + PAPEL_ALTURA - 79f - linha * 11f);
+
                         linhaTexto = parte;
                         linha++;
-                    } else linhaTexto = candidata;
+
+                    } else {
+                        linhaTexto = candidata;
+                    }
                 }
-                if (!linhaTexto.isEmpty()) fonte.draw(batch, linhaTexto, x + margem, y + PAPEL_ALTURA - 79f - linha * 11f);
-                fonte.draw(batch, pedido.getStatus().toString(), x + margem, y + 23f);
+
+                if (!linhaTexto.isEmpty()) {
+                    fonte.draw(batch,
+                            linhaTexto,
+                            x + margem,
+                            y + PAPEL_ALTURA - 79f - linha * 11f);
+                }
+
+                fonte.draw(batch,
+                        pedido.getStatus().toString(),
+                        x + margem,
+                        y + 18f);
+
                 fonte.setColor(Color.WHITE);
+
                 indicePedido++;
             }
+
             fonte.getData().setScale(escalaAnterior);
+
+            // Painel de ingredientes
             fonte.setColor(new Color(0.98f, 0.88f, 0.65f, 1f));
-            fonte.draw(batch, "INGREDIENTES", 42f, 354f);
+            fonte.draw(batch, "INGREDIENTES", 38f, 365f);
+
             fonte.getData().setScale(0.68f);
+
             Ingrediente[] todos = Ingrediente.values();
+
             for (int i = 0; i < todos.length; i++) {
-                float bx = SELETOR_X + (i % 3) * (BOTAO_INGREDIENTE + SELETOR_GAP_X);
-                float by = SELETOR_Y + (2 - i / 3) * (BOTAO_INGREDIENTE + SELETOR_GAP_Y);
-                fonte.setColor(partida.isDesbloqueado(todos[i]) ? new Color(0.20f, 0.13f, 0.08f, 1f)
-                        : new Color(0.68f, 0.65f, 0.60f, 1f));
+
+                float bx = SELETOR_X
+                        + (i % 3)
+                        * (BOTAO_INGREDIENTE + SELETOR_GAP_X);
+
+                float by = SELETOR_Y
+                        + (2 - i / 3)
+                        * (BOTAO_INGREDIENTE + SELETOR_GAP_Y);
+
+                fonte.setColor(
+                        partida.isDesbloqueado(todos[i])
+                                ? new Color(0.20f, 0.13f, 0.08f, 1f)
+                                : new Color(0.68f, 0.65f, 0.60f, 1f));
+
                 String nome = todos[i].getNome();
+
                 GlyphLayout nomeLayout = new GlyphLayout(fonte, nome);
-                fonte.draw(batch, nome, bx + (BOTAO_INGREDIENTE - nomeLayout.width) / 2f, by + 14f);
+
+                fonte.draw(batch,
+                        nome,
+                        bx + (BOTAO_INGREDIENTE - nomeLayout.width) / 2f,
+                        by + 14f);
+
                 fonte.setColor(new Color(0.32f, 0.22f, 0.13f, 1f));
-                fonte.draw(batch, String.valueOf(i + 1), bx + 5f, by + BOTAO_INGREDIENTE - 5f);
+
+                fonte.draw(batch,
+                        String.valueOf(i + 1),
+                        bx + 5f,
+                        by + BOTAO_INGREDIENTE - 5f);
             }
+
+            // Titulo do painel de montagem
             fonte.getData().setScale(1f);
             fonte.setColor(new Color(0.98f, 0.88f, 0.65f, 1f));
-            fonte.draw(batch, "MONTE SEU HAMBURGUER", AREA_MONTAGEM_X + 14f, AREA_MONTAGEM_Y + AREA_MONTAGEM_ALTURA - 15f);
+            fonte.getData().setScale(0.85f);
+
+            fonte.draw(batch,
+                    "MONTE SEU HAMBURGUER",
+                    AREA_MONTAGEM_X,
+                    AREA_MONTAGEM_Y + AREA_MONTAGEM_ALTURA - 15f,
+                    AREA_MONTAGEM_LARGURA,
+                    com.badlogic.gdx.utils.Align.center,
+                    false);
+
+            // Instrucao de montagem
+            fonte.getData().setScale(1f);
             fonte.setColor(Color.WHITE);
-            fonte.draw(batch, "Clique ou arraste ingrediente", AREA_MONTAGEM_X + 15f, AREA_MONTAGEM_Y + 22f);
-            fonte.draw(batch, "BACKSPACE", BOTAO_DESFAZER_X + 12f, BOTAO_DESFAZER_Y + 27f);
-            fonte.draw(batch, "DESFAZER", BOTAO_DESFAZER_X + 12f, BOTAO_DESFAZER_Y + 12f);
-            fonte.draw(batch, "SPACE", BOTAO_ENTREGAR_X + 23f, BOTAO_ACAO_Y + 27f);
-            fonte.draw(batch, "RECEPCAO", BOTAO_ENTREGAR_X + 10f, BOTAO_ACAO_Y + 12f);
+            fonte.getData().setScale(0.85f);
+
+            fonte.draw(batch,
+                    "Clique ou arraste\num ingrediente",
+                    AREA_MONTAGEM_X,
+                    AREA_MONTAGEM_Y + 36f,
+                    AREA_MONTAGEM_LARGURA,
+                    com.badlogic.gdx.utils.Align.center,
+                    false);
+
+            fonte.getData().setScale(1f);
+
+            // Pedido em preparo
             Pedido emPreparo = partida.getPedidoEmPreparo();
+
             fonte.setColor(new Color(1f, 0.88f, 0.50f, 1f));
-            fonte.draw(batch, emPreparo != null ? "Preparando: " + emPreparo.getReceita().getNome()
-                    : "Atenda um cliente na recepcao", 315f, 425f);
+
+            fonte.draw(batch,
+                    emPreparo != null
+                            ? "Preparando: " + emPreparo.getReceita().getNome()
+                            : "Atenda um cliente na recepção",
+                    306f, 430f);
+
+            // Contador de camadas
             fonte.setColor(Color.WHITE);
-            fonte.draw(batch, "Camadas: " + partida.getCozinha().tamanho() + "/" + com.hamburgueria.logica.Cozinha.ALTURA_MAXIMA,
-                    AREA_MONTAGEM_X + 5f, 405f);
+
+            fonte.draw(batch,
+                    "Camadas: " + partida.getCozinha().tamanho()
+                            + "/" + com.hamburgueria.logica.Cozinha.ALTURA_MAXIMA,
+                    AREA_MONTAGEM_X,
+                    AREA_MONTAGEM_Y + AREA_MONTAGEM_ALTURA - 40f,
+                    AREA_MONTAGEM_LARGURA,
+                    com.badlogic.gdx.utils.Align.center,
+                    false);
         }
-        if (campo.isAtivo()) fonte.draw(batch, "Pesquisando... (jogo pausado)", FILA_X, 40f);
-        else if (!resultadoPesquisa.isEmpty()) {
+
+        // Pesquisa
+        if (campo.isAtivo()) {
+
+            fonte.draw(batch,
+                    "Pesquisando... (jogo pausado)",
+                    FILA_X, 40f);
+
+        } else if (!resultadoPesquisa.isEmpty()) {
+
             fonte.setColor(0.6f, 0.9f, 1f, 1f);
             fonte.draw(batch, resultadoPesquisa, FILA_X, 40f);
             fonte.setColor(Color.WHITE);
         }
-        fonte.draw(batch, partida.getUltimoEvento(), 20f, 24f);
+
+        // Barra de eventos em tempo real
+        float larguraEvento = 360f;
+        float alturaEvento = 55f;
+        float xEvento = 5f;
+        float yEvento = -10f;
+
+        batch.setColor(Color.WHITE);
+
+        batch.draw(barraEvento, xEvento, yEvento,
+                larguraEvento, alturaEvento);
+
+        fonte.getData().setScale(0.9f);
+        fonte.setColor(Color.WHITE);
+
+        fonte.draw(batch, partida.getUltimoEvento(),
+                xEvento + 18f,
+                yEvento + alturaEvento / 2f + 6f);
+
+        fonte.getData().setScale(1f);
+
+        // Nomes dos clientes na recepcao
         if (!telaCozinha) {
-            for (No<Cliente> no = partida.getFila().getNoInicio(); no != null; no = no.getProximo()) {
+
+            for (No<Cliente> no = partida.getFila().getNoInicio();
+                 no != null;
+                 no = no.getProximo()) {
+
                 Cliente cliente = no.getDado();
-                fonte.draw(batch, cliente.getNome(), cliente.getTelaX(), cliente.getTelaY() - 6f);
+
+                fonte.draw(batch,
+                        cliente.getNome(),
+                        cliente.getTelaX(),
+                        cliente.getTelaY() - 6f);
             }
         }
+
         batch.end();
-        campo.desenhar(camera.combined, formas, batch, fonte, Gdx.graphics.getDeltaTime());
+
+        campo.desenhar(
+                camera.combined,
+                formas,
+                batch,
+                fonte,
+                Gdx.graphics.getDeltaTime());
     }
 
     @Override
@@ -783,6 +1153,18 @@ public class JogoScreen extends ScreenAdapter {
                 for (Texture sprite : grupo) if (sprite != null) sprite.dispose();
             }
         }
+        if (botaoDesfazer != null) botaoDesfazer.dispose();
+        if (botaoConfirmar != null) botaoConfirmar.dispose();
+        if (botaoEntregar != null) botaoEntregar.dispose();
+        if (woodBar != null) woodBar.dispose();
+        if (avatar != null) avatar.dispose();
+        if (barraEvento != null) barraEvento.dispose();
+        barraEvento = null;
+        woodBar = null;
+        avatar = null;
+        botaoEntregar = null;
+        botaoDesfazer = null;
+        botaoConfirmar = null;
         fundoRestaurante = null;
         fundoCozinha = null;
         spritePapelPedido = null;
